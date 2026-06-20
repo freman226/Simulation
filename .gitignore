@@ -39,3 +39,6 @@ env/
 
 # Gemini & Agent configs
 .gemini/
+
+# Other
+.graphify-out/
