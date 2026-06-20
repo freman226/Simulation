@@ -41,4 +41,4 @@ env/
 .gemini/
 
 # Other
-.graphify-out/
+graphify-out/
