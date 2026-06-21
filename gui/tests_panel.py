@@ -25,11 +25,25 @@ class TestsPanel(tk.Frame):
         self.columnconfigure(0, weight=1)
         
         self.setup_header()
-        
-        # Contenedor dinámico para el estado vacío y los resultados
-        self.body_container = tk.Frame(self, bg=styles.BG_CARD)
-        self.body_container.grid(row=1, column=0, sticky="nsew", pady=(10, 0))
-        
+
+        # Canvas scrollable para el cuerpo
+        self._scroll_canvas = tk.Canvas(self, bg=styles.BG_CARD, highlightthickness=0)
+        self._scrollbar = ttk.Scrollbar(self, orient=tk.VERTICAL, command=self._scroll_canvas.yview)
+        self._scroll_canvas.configure(yscrollcommand=self._scrollbar.set)
+
+        self._scroll_canvas.grid(row=1, column=0, sticky="nsew", pady=(10, 0))
+        self._scrollbar.grid(row=1, column=1, sticky="ns", pady=(10, 0))
+
+        self.body_container = tk.Frame(self._scroll_canvas, bg=styles.BG_CARD)
+        self._window_id = self._scroll_canvas.create_window((0, 0), window=self.body_container, anchor="nw")
+
+        self.body_container.bind("<Configure>", self._on_frame_configure)
+        self._scroll_canvas.bind("<Configure>", self._on_canvas_configure)
+        self._scroll_canvas.bind("<MouseWheel>", self._on_mousewheel)
+        self.body_container.bind("<MouseWheel>", self._on_mousewheel)
+
+        self.columnconfigure(1, weight=0)
+
         self.show_empty_state()
 
     def setup_header(self):
@@ -79,6 +93,15 @@ class TestsPanel(tk.Frame):
         self.btn_run.bind("<Enter>", lambda e: self.btn_run.configure(bg=styles.ACCENT_LIGHT))
         self.btn_run.bind("<Leave>", lambda e: self.btn_run.configure(bg=styles.ACCENT_COLOR))
 
+    def _on_frame_configure(self, event=None):
+        self._scroll_canvas.configure(scrollregion=self._scroll_canvas.bbox("all"))
+
+    def _on_canvas_configure(self, event):
+        self._scroll_canvas.itemconfig(self._window_id, width=event.width)
+
+    def _on_mousewheel(self, event):
+        self._scroll_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
     def set_numbers(self, numbers):
         """Actualiza la lista de números disponibles y vuelve al estado vacío si es una lista nueva."""
         self.numbers = numbers
@@ -88,14 +111,11 @@ class TestsPanel(tk.Frame):
         """Muestra un mensaje indicando que se deben ejecutar las pruebas."""
         for child in self.body_container.winfo_children():
             child.destroy()
-            
-        self.body_container.rowconfigure(0, weight=1)
-        self.body_container.columnconfigure(0, weight=1)
-        
+
         msg = "No hay pruebas calculadas.\nPresiona 'Ejecutar Pruebas' para iniciar."
         if not self.numbers:
             msg = "Sin datos generados.\nPrimero selecciona un algoritmo y genera una secuencia."
-            
+
         lbl = tk.Label(
             self.body_container,
             text=msg,
@@ -104,7 +124,7 @@ class TestsPanel(tk.Frame):
             fg=styles.FG_TEXT,
             justify="center"
         )
-        lbl.grid(row=0, column=0)
+        lbl.pack(pady=20)
 
     def run_tests(self):
         """Ejecuta los tests estadísticos y renderiza la pantalla de resultados."""
@@ -125,17 +145,10 @@ class TestsPanel(tk.Frame):
         # Limpiar contenedor de cuerpo
         for child in self.body_container.winfo_children():
             child.destroy()
-            
-        # Layout de 2 secciones en el cuerpo:
-        # Superior: 4 tarjetas de resultados (Grid 2x2)
-        # Inferior: Tabla de Frecuencias Chi-cuadrada
-        self.body_container.rowconfigure(0, weight=3) # Tarjetas
-        self.body_container.rowconfigure(1, weight=2) # Tabla
-        self.body_container.columnconfigure(0, weight=1)
-        
+
         # 1. Contenedor de Tarjetas (2x2)
         cards_frame = tk.Frame(self.body_container, bg=styles.BG_CARD)
-        cards_frame.grid(row=0, column=0, sticky="nsew", pady=(0, 10))
+        cards_frame.pack(fill=tk.X, pady=(0, 10))
         
         for c in range(2):
             cards_frame.columnconfigure(c, weight=1)
@@ -204,7 +217,7 @@ class TestsPanel(tk.Frame):
             padx=5,
             pady=5
         )
-        table_container.grid(row=1, column=0, sticky="nsew")
+        table_container.pack(fill=tk.X, pady=(0, 5))
         
         # Crear tabla treeview pequeña
         columns = ("interval", "observed", "expected", "contribution")
