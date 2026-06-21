@@ -37,8 +37,9 @@ env/
 *.swp
 *.swo
 
-# Gemini & Agent configs
+# AI agent configs
 .gemini/
+.claude/
 
 # Other
 graphify-out/
