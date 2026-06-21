@@ -222,239 +222,134 @@ class TreeviewTable(tk.Frame):
 
 class CanvasPlotter(tk.Frame):
     """
-    Visualizador de números pseudoaleatorios usando tk.Canvas nativo.
-    Dibuja Gráfico de Dispersión (2D) o Gráfico de Línea Secuencial (1D).
+    Serie de Tiempo de números pseudoaleatorios usando tk.Canvas nativo.
     """
     def __init__(self, parent):
-        super().__init__(parent, bg=styles.BG_CARD, padx=10, pady=10)
+        super().__init__(parent, bg=styles.BG_CARD, padx=6, pady=6)
         self.numbers = []
-        self.current_mode = "2d" # "2d" (Dispersión) o "1d" (Secuencia)
-        
-        # Controles superiores de la pestaña del gráfico
-        ctrl_frame = tk.Frame(self, bg=styles.BG_CARD)
-        ctrl_frame.pack(fill=tk.X, pady=(0, 10))
-        
-        self.btn_2d = tk.Button(
-            ctrl_frame,
-            text="Dispersión 2D (rᵢ vs rᵢ₊₁)",
-            font=styles.FONT_CAPTION,
-            bg=styles.ACCENT_NAV,
-            fg=styles.FG_TITLE,
-            activebackground=styles.ACCENT_NAV,
-            activeforeground=styles.FG_TITLE,
-            bd=0,
-            padx=10,
-            pady=4,
-            cursor="hand2"
-        )
-        self.btn_2d.pack(side=tk.LEFT, padx=2)
-        self.btn_2d.bind("<Button-1>", lambda e: self.set_mode("2d"))
-        
-        self.btn_1d = tk.Button(
-            ctrl_frame,
-            text="Serie de Tiempo (i vs r₁)",
-            font=styles.FONT_CAPTION,
-            bg=styles.BG_SIDEBAR,
-            fg=styles.FG_TEXT,
-            activebackground=styles.ACCENT_NAV,
-            activeforeground=styles.FG_TITLE,
-            bd=0,
-            padx=10,
-            pady=4,
-            cursor="hand2"
-        )
-        self.btn_1d.pack(side=tk.LEFT, padx=2)
-        self.btn_1d.bind("<Button-1>", lambda e: self.set_mode("1d"))
-        
-        # El Canvas
+
         self.canvas = tk.Canvas(
-            self, 
-            width=380, 
-            height=280, 
-            bg=styles.BG_SIDEBAR, 
+            self,
+            width=380,
+            height=180,
+            bg=styles.BG_SIDEBAR,
             highlightthickness=1,
-            highlightbackground=styles.BORDER_COLOR
+            highlightbackground=styles.BORDER_COLOR,
         )
         self.canvas.pack(fill=tk.BOTH, expand=True)
-        
-        # Dibujar plantilla de gráfico vacío inicialmente
+
         self.draw_empty()
 
-    def set_mode(self, mode):
-        self.current_mode = mode
-        if mode == "2d":
-            self.btn_2d.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
-            self.btn_1d.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
-        else:
-            self.btn_2d.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
-            self.btn_1d.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
-            
-        self.redraw()
-        
     def update_data(self, numbers):
         self.numbers = numbers
         self.redraw()
-        
+
     def draw_empty(self):
         self.canvas.delete("all")
-        # Mostrar mensaje de bienvenida
+        w = int(self.canvas.cget("width"))
+        h = int(self.canvas.cget("height"))
         self.canvas.create_text(
-            190, 140,
+            w // 2, h // 2,
             text="Sin datos. Presiona 'Generar'\npara ver la gráfica.",
             fill=styles.FG_TEXT,
             font=styles.FONT_BODY,
-            justify="center"
+            justify="center",
         )
-        
+
     def redraw(self):
         if not self.numbers:
             self.draw_empty()
             return
-            
+
         self.canvas.delete("all")
-        
-        # Dimensiones y márgenes
-        w = int(self.canvas.cget("width"))
-        h = int(self.canvas.cget("height"))
-        margin = 40
+
+        w = self.canvas.winfo_width() or int(self.canvas.cget("width"))
+        h = self.canvas.winfo_height() or int(self.canvas.cget("height"))
+        margin = 36
         plot_w = w - 2 * margin
         plot_h = h - 2 * margin
-        
-        # Dibujar cuadrícula y ejes
+
+        # Border rect
         self.canvas.create_rectangle(
             margin, margin, margin + plot_w, margin + plot_h,
-            outline=styles.BORDER_COLOR, width=1
+            outline=styles.BORDER_COLOR, width=1,
         )
-        
-        # Líneas de cuadrícula e indicadores
-        for ticks in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
-            # Eje Y (Valores de 0 a 1)
-            y_coord = margin + plot_h - (ticks * plot_h)
-            self.canvas.create_line(
-                margin, y_coord, margin + plot_w, y_coord,
-                fill=styles.BORDER_COLOR, dash=(2, 4)
-            )
-            self.canvas.create_text(
-                margin - 15, y_coord,
-                text=f"{ticks:.1f}",
-                fill=styles.FG_TEXT,
-                font=styles.FONT_CAPTION
-            )
-            
-            # Eje X en modo 2D (Valores de 0 a 1)
-            if self.current_mode == "2d":
-                x_coord = margin + (ticks * plot_w)
-                self.canvas.create_line(
-                    x_coord, margin, x_coord, margin + plot_h,
-                    fill=styles.BORDER_COLOR, dash=(2, 4)
-                )
-                self.canvas.create_text(
-                    x_coord, margin + plot_h + 12,
-                    text=f"{ticks:.1f}",
-                    fill=styles.FG_TEXT,
-                    font=styles.FONT_CAPTION
-                )
 
-        if self.current_mode == "2d":
-            # Gráfico de dispersión 2D: (r_i, r_i+1)
-            self.canvas.create_text(
-                w // 2, margin - 15,
-                text="Gráfico de Dispersión (rᵢ vs rᵢ₊₁)",
-                fill=styles.FG_TITLE,
-                font=styles.FONT_BODY
+        # Y grid + labels
+        for tick in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0):
+            y = margin + plot_h - tick * plot_h
+            self.canvas.create_line(
+                margin, y, margin + plot_w, y,
+                fill=styles.BORDER_COLOR, dash=(2, 4),
             )
-            
-            if len(self.numbers) < 2:
-                self.canvas.create_text(
-                    190, 140,
-                    text="Se requieren al menos 2 números\npara el gráfico de dispersión.",
-                    fill=styles.FG_TEXT,
-                    font=styles.FONT_CAPTION,
-                    justify="center"
-                )
-                return
-                
-            for i in range(len(self.numbers) - 1):
-                rx = self.numbers[i]
-                ry = self.numbers[i + 1]
-                
-                cx = margin + (rx * plot_w)
-                cy = margin + plot_h - (ry * plot_h)
-                
-                # Círculo relleno de teal
-                self.canvas.create_oval(
-                    cx - 4, cy - 4, cx + 4, cy + 4,
-                    fill=getattr(styles, 'ACCENT_LIGHT', "#4db6ac"),
-                    outline="#ffffff",
-                    width=0.5
-                )
-        else:
-            # Gráfico de línea temporal: i vs r_i
             self.canvas.create_text(
-                w // 2, margin - 15,
-                text="Serie de Tiempo (Secuencia rᵢ)",
-                fill=styles.FG_TITLE,
-                font=styles.FONT_BODY
+                margin - 12, y,
+                text=f"{tick:.1f}",
+                fill=styles.FG_TEXT,
+                font=styles.FONT_CAPTION,
             )
-            
-            n = len(self.numbers)
-            prev_cx, prev_cy = None, None
-            
-            # Dibujar etiquetas del eje X (Iteraciones)
-            ticks_count = min(n, 10)
-            step = max(1, n // ticks_count)
-            for i in range(0, n, step):
-                pct = i / (n - 1) if n > 1 else 0.5
-                x_coord = margin + (pct * plot_w)
-                self.canvas.create_text(
-                    x_coord, margin + plot_h + 12,
-                    text=str(i + 1),
-                    fill=styles.FG_TEXT,
-                    font=styles.FONT_CAPTION
-                )
-            
-            # Dibujar las líneas y puntos
-            for i, r in enumerate(self.numbers):
-                pct = i / (n - 1) if n > 1 else 0.5
-                cx = margin + (pct * plot_w)
-                cy = margin + plot_h - (r * plot_h)
-                
-                if prev_cx is not None:
-                    # Conectar con una hermosa línea azul/celeste
-                    self.canvas.create_line(
-                        prev_cx, prev_cy, cx, cy,
-                        fill="#61afef",
-                        width=2
-                    )
-                    
-                prev_cx, prev_cy = cx, cy
-                
-            # Volver a dibujar los círculos arriba de las líneas
-            for i, r in enumerate(self.numbers):
-                pct = i / (n - 1) if n > 1 else 0.5
-                cx = margin + (pct * plot_w)
-                cy = margin + plot_h - (r * plot_h)
-                
-                self.canvas.create_oval(
-                    cx - 3, cy - 3, cx + 3, cy + 3,
-                    fill=getattr(styles, 'ACCENT_LIGHT', "#4db6ac"),
-                    outline="#ffffff",
-                    width=0.5
-                )
+
+        # Title
+        self.canvas.create_text(
+            w // 2, margin - 14,
+            text="Serie de Tiempo (Secuencia rᵢ)",
+            fill=styles.FG_TITLE,
+            font=styles.FONT_BODY,
+        )
+
+        n = len(self.numbers)
+
+        # X-axis iteration labels
+        ticks_count = min(n, 10)
+        step = max(1, n // ticks_count)
+        for i in range(0, n, step):
+            pct = i / (n - 1) if n > 1 else 0.5
+            x = margin + pct * plot_w
+            self.canvas.create_text(
+                x, margin + plot_h + 12,
+                text=str(i + 1),
+                fill=styles.FG_TEXT,
+                font=styles.FONT_CAPTION,
+            )
+
+        # Lines
+        coords = []
+        for i, r in enumerate(self.numbers):
+            pct = i / (n - 1) if n > 1 else 0.5
+            coords.append(margin + pct * plot_w)
+            coords.append(margin + plot_h - r * plot_h)
+
+        if len(coords) >= 4:
+            self.canvas.create_line(coords, fill="#61afef", width=2, joinstyle="round")
+
+        # Dots on top
+        for i, r in enumerate(self.numbers):
+            pct = i / (n - 1) if n > 1 else 0.5
+            cx = margin + pct * plot_w
+            cy = margin + plot_h - r * plot_h
+            self.canvas.create_oval(
+                cx - 3, cy - 3, cx + 3, cy + 3,
+                fill=styles.ACCENT_LIGHT,
+                outline="#ffffff",
+                width=0.5,
+            )
 
 
 class TabbedRightPanel(tk.Frame):
     """
     Contenedor para la parte derecha inferior que permite alternar entre
-    la Visualización Gráfica y el Panel de Pruebas Estadísticas.
+    la Visualización de Distribuciones y el Panel de Pruebas Estadísticas.
     """
     def __init__(self, parent):
         super().__init__(parent, bg=styles.BG_MAIN)
-        
+
+        # Lazy import to avoid circular dependency with distribution_panel
+        from gui.distribution_panel import DistributionPanel
+
         # 1. Botones de Pestañas
         self.tabs_frame = tk.Frame(self, bg=styles.BG_MAIN)
         self.tabs_frame.pack(fill=tk.X, pady=(0, 5))
-        
+
         self.btn_plot = tk.Button(
             self.tabs_frame,
             text="📊 Graficar Secuencia",
@@ -467,10 +362,10 @@ class TabbedRightPanel(tk.Frame):
             padx=15,
             pady=6,
             cursor="hand2",
-            command=lambda: self.show_tab("plot")
+            command=lambda: self.show_tab("plot"),
         )
         self.btn_plot.pack(side=tk.LEFT, padx=(0, 5))
-        
+
         self.btn_tests = tk.Button(
             self.tabs_frame,
             text="🧪 Pruebas Estadísticas",
@@ -483,40 +378,39 @@ class TabbedRightPanel(tk.Frame):
             padx=15,
             pady=6,
             cursor="hand2",
-            command=lambda: self.show_tab("tests")
+            command=lambda: self.show_tab("tests"),
         )
         self.btn_tests.pack(side=tk.LEFT)
-        
+
         # Contenedor para el contenido activo
         self.content_frame = tk.Frame(self, bg=styles.BG_MAIN)
         self.content_frame.pack(fill=tk.BOTH, expand=True)
-        
+
         # Instanciar paneles
-        self.plotter = CanvasPlotter(self.content_frame)
+        self.dist_panel = DistributionPanel(self.content_frame)
         self.tests_panel = TestsPanel(self.content_frame)
-        
-        # Mostrar por defecto el de gráficos
+
+        # Mostrar por defecto el de distribuciones
         self.current_tab = "plot"
-        self.plotter.pack(fill=tk.BOTH, expand=True)
-        
+        self.dist_panel.pack(fill=tk.BOTH, expand=True)
+
     def show_tab(self, tab_name):
         if self.current_tab == tab_name:
             return
-            
+
         if tab_name == "plot":
             self.tests_panel.pack_forget()
-            self.plotter.pack(fill=tk.BOTH, expand=True)
+            self.dist_panel.pack(fill=tk.BOTH, expand=True)
             self.btn_plot.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
             self.btn_tests.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
         else:
-            self.plotter.pack_forget()
+            self.dist_panel.pack_forget()
             self.tests_panel.pack(fill=tk.BOTH, expand=True)
             self.btn_tests.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
             self.btn_plot.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
-            
+
         self.current_tab = tab_name
-        
+
     def update_data(self, numbers):
-        # Propagar números a los dos paneles
-        self.plotter.update_data(numbers)
+        self.dist_panel.update_data(numbers)
         self.tests_panel.set_numbers(numbers)
