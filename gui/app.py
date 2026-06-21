@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import messagebox
-from .components import Sidebar, DynamicForm, TreeviewTable, CanvasPlotter
+from .components import Sidebar, DynamicForm, TreeviewTable, TabbedRightPanel
 import gui.styles as styles
 from algorithms import ALGORITHMS
 
@@ -124,22 +124,9 @@ class RandomGenApp:
         self.table = TreeviewTable(table_container)
         self.table.pack(fill=tk.BOTH, expand=True)
         
-        # Panel Derecho: Gráfico
-        chart_container = tk.LabelFrame(
-            self.bottom_frame,
-            text=" Visualización de Distribución ",
-            font=styles.FONT_SUBTITLE,
-            bg=styles.BG_MAIN,
-            fg=styles.FG_TITLE,
-            padx=5,
-            pady=5,
-            bd=1,
-            relief="groove"
-        )
-        chart_container.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        
-        self.plotter = CanvasPlotter(chart_container)
-        self.plotter.pack(fill=tk.BOTH, expand=True)
+        # Panel Derecho: Gráfico + Pruebas (Panel con pestañas)
+        self.right_panel = TabbedRightPanel(self.bottom_frame)
+        self.right_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     def on_algorithm_changed(self, algo_cls):
         self.current_algo_cls = algo_cls
@@ -159,8 +146,8 @@ class RandomGenApp:
         self.table.setup_columns(algo_cls.columns)
         self.table.clear()
         
-        # 4. Limpiar Gráfico
-        self.plotter.update_data([])
+        # 4. Limpiar gráfico y panel de pruebas
+        self.right_panel.update_data([])
 
     def run_generation(self):
         if not self.current_form or not self.current_algo_cls:
@@ -178,7 +165,7 @@ class RandomGenApp:
         if success:
             # Rellenar tabla
             self.table.populate(rows, self.current_algo_cls.columns)
-            # Dibujar en Canvas
-            self.plotter.update_data(numbers)
+            # Actualizar gráfico y propagar números al panel de pruebas
+            self.right_panel.update_data(numbers)
         else:
             messagebox.showerror("Error en Generación", error_msg or "Ocurrió un error inesperado al procesar la secuencia.")

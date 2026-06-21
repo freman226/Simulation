@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import gui.styles as styles
+from .tests_panel import TestsPanel
 
 class Sidebar(tk.Frame):
     """
@@ -440,3 +441,82 @@ class CanvasPlotter(tk.Frame):
                     outline="#ffffff",
                     width=0.5
                 )
+
+
+class TabbedRightPanel(tk.Frame):
+    """
+    Contenedor para la parte derecha inferior que permite alternar entre
+    la Visualización Gráfica y el Panel de Pruebas Estadísticas.
+    """
+    def __init__(self, parent):
+        super().__init__(parent, bg=styles.BG_MAIN)
+        
+        # 1. Botones de Pestañas
+        self.tabs_frame = tk.Frame(self, bg=styles.BG_MAIN)
+        self.tabs_frame.pack(fill=tk.X, pady=(0, 5))
+        
+        self.btn_plot = tk.Button(
+            self.tabs_frame,
+            text="📊 Graficar Secuencia",
+            font=styles.FONT_BUTTON,
+            bg=styles.ACCENT_NAV,
+            fg=styles.FG_TITLE,
+            activebackground=styles.ACCENT_NAV,
+            activeforeground=styles.FG_TITLE,
+            bd=0,
+            padx=15,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self.show_tab("plot")
+        )
+        self.btn_plot.pack(side=tk.LEFT, padx=(0, 5))
+        
+        self.btn_tests = tk.Button(
+            self.tabs_frame,
+            text="🧪 Pruebas Estadísticas",
+            font=styles.FONT_BUTTON,
+            bg=styles.BG_SIDEBAR,
+            fg=styles.FG_TEXT,
+            activebackground=styles.ACCENT_NAV,
+            activeforeground=styles.FG_TITLE,
+            bd=0,
+            padx=15,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self.show_tab("tests")
+        )
+        self.btn_tests.pack(side=tk.LEFT)
+        
+        # Contenedor para el contenido activo
+        self.content_frame = tk.Frame(self, bg=styles.BG_MAIN)
+        self.content_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # Instanciar paneles
+        self.plotter = CanvasPlotter(self.content_frame)
+        self.tests_panel = TestsPanel(self.content_frame)
+        
+        # Mostrar por defecto el de gráficos
+        self.current_tab = "plot"
+        self.plotter.pack(fill=tk.BOTH, expand=True)
+        
+    def show_tab(self, tab_name):
+        if self.current_tab == tab_name:
+            return
+            
+        if tab_name == "plot":
+            self.tests_panel.pack_forget()
+            self.plotter.pack(fill=tk.BOTH, expand=True)
+            self.btn_plot.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
+            self.btn_tests.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
+        else:
+            self.plotter.pack_forget()
+            self.tests_panel.pack(fill=tk.BOTH, expand=True)
+            self.btn_tests.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE)
+            self.btn_plot.configure(bg=styles.BG_SIDEBAR, fg=styles.FG_TEXT)
+            
+        self.current_tab = tab_name
+        
+    def update_data(self, numbers):
+        # Propagar números a los dos paneles
+        self.plotter.update_data(numbers)
+        self.tests_panel.set_numbers(numbers)
