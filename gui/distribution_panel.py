@@ -43,20 +43,19 @@ class HistogramCanvas(tk.Canvas):
         ph = h - mt - mb
 
         n = len(values)
-        vmin, vmax = min(values), max(values)
-        if vmin == vmax:
-            vmax = vmin + 1.0
-        span = vmax - vmin
+        vmax = max(values)
+        if vmax == 0:
+            vmax = 1.0
 
         # Title
         if title:
             self.create_text(w // 2, mt // 2, text=title,
                              fill=styles.FG_TITLE, font=styles.FONT_BODY)
 
-        # Bars
+        # Bars — Y axis anchored at 0
         bw = pw / n
         for i, v in enumerate(values):
-            bh = ((v - vmin) / span) * ph
+            bh = (v / vmax) * ph
             x0 = ml + i * bw + 0.5
             x1 = ml + (i + 1) * bw - 0.5
             y0 = mt + ph - bh
@@ -67,10 +66,10 @@ class HistogramCanvas(tk.Canvas):
         self.create_line(ml, mt, ml, mt + ph, fill=styles.FG_TEXT, width=1)
         self.create_line(ml, mt + ph, ml + pw, mt + ph, fill=styles.FG_TEXT, width=1)
 
-        # Y-axis ticks (value scale)
+        # Y-axis ticks (0 to vmax)
         for pct in (0.0, 0.25, 0.5, 0.75, 1.0):
             y = mt + ph - pct * ph
-            label = f"{vmin + pct * span:.2f}"
+            label = f"{pct * vmax:.2f}"
             self.create_text(ml - 4, y, text=label, fill=styles.FG_TEXT,
                              font=styles.FONT_CAPTION, anchor="e")
             self.create_line(ml - 3, y, ml, y, fill=styles.FG_TEXT)
@@ -310,6 +309,8 @@ class DistributionPanel(tk.Frame):
                 )
                 entry.insert(0, p["default"])
                 entry.pack(side=tk.LEFT, padx=2)
+                entry.bind("<Return>", lambda e: self._on_apply())
+                entry.bind("<FocusOut>", lambda e: self._on_apply())
                 self._param_entries[p["name"]] = entry
 
         if self._ri:
@@ -342,9 +343,9 @@ class DistributionPanel(tk.Frame):
         if not xi:
             return
 
-        self._histogram.plot(
+        self._histogram.plot_bars(
             xi,
-            title=f"Distribución {self._current_dist['name']} — frecuencia de xᵢ",
+            title=f"{self._current_dist['name']} — xᵢ por iteración",
         )
         self._series.plot_bars(
             self._ri,
