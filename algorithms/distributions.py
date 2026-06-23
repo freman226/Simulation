@@ -4,7 +4,10 @@ DISTRIBUTIONS = [
     {
         "id": "uniform",
         "name": "Uniforme",
-        "params": [],  # a = min(ri), b = max(ri) — computed automatically
+        "params": [
+            {"name": "a", "label": "a (mín)", "default": "0"},
+            {"name": "b", "label": "b (máx)", "default": "1"},
+        ],
     },
     {
         "id": "erlang",
@@ -54,8 +57,7 @@ def exp_transform(ri, lam):
 
 def apply_distribution(dist_id, ri, params):
     if dist_id == "uniform":
-        a, b = min(ri), max(ri)
-        return uniform_transform(ri, a, b)
+        return uniform_transform(ri, params["a"], params["b"])
     if dist_id == "erlang":
         return erlang_transform(ri, params["k"], params["lam"])
     if dist_id == "exponential":

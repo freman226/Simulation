@@ -29,6 +29,59 @@ class HistogramCanvas(tk.Canvas):
             justify="center",
         )
 
+    def plot_bars(self, values, title=""):
+        """Bar chart: X = index (1…N), Y = value."""
+        self.delete("all")
+        if not values:
+            self._draw_empty()
+            return
+
+        w = self.winfo_width() or int(self.cget("width"))
+        h = self.winfo_height() or int(self.cget("height"))
+        ml, mr, mt, mb = 48, 12, 28, 32
+        pw = w - ml - mr
+        ph = h - mt - mb
+
+        n = len(values)
+        vmin, vmax = min(values), max(values)
+        if vmin == vmax:
+            vmax = vmin + 1.0
+        span = vmax - vmin
+
+        # Title
+        if title:
+            self.create_text(w // 2, mt // 2, text=title,
+                             fill=styles.FG_TITLE, font=styles.FONT_BODY)
+
+        # Bars
+        bw = pw / n
+        for i, v in enumerate(values):
+            bh = ((v - vmin) / span) * ph
+            x0 = ml + i * bw + 0.5
+            x1 = ml + (i + 1) * bw - 0.5
+            y0 = mt + ph - bh
+            y1 = mt + ph
+            self.create_rectangle(x0, y0, x1, y1, fill=styles.ACCENT_LIGHT, outline="")
+
+        # Axes
+        self.create_line(ml, mt, ml, mt + ph, fill=styles.FG_TEXT, width=1)
+        self.create_line(ml, mt + ph, ml + pw, mt + ph, fill=styles.FG_TEXT, width=1)
+
+        # Y-axis ticks (value scale)
+        for pct in (0.0, 0.25, 0.5, 0.75, 1.0):
+            y = mt + ph - pct * ph
+            label = f"{vmin + pct * span:.2f}"
+            self.create_text(ml - 4, y, text=label, fill=styles.FG_TEXT,
+                             font=styles.FONT_CAPTION, anchor="e")
+            self.create_line(ml - 3, y, ml, y, fill=styles.FG_TEXT)
+
+        # X-axis ticks (iteration index)
+        tick_step = max(1, n // 10)
+        for i in range(0, n, tick_step):
+            x = ml + (i + 0.5) * bw
+            self.create_text(x, mt + ph + 14, text=str(i + 1),
+                             fill=styles.FG_TEXT, font=styles.FONT_CAPTION)
+
     def plot(self, values, title="Histograma", n_bins=10):
         self.delete("all")
         if not values:
@@ -156,19 +209,67 @@ class DistributionPanel(tk.Frame):
         self._param_row.pack(fill=tk.X, pady=(0, 5))
 
     def _build_canvases(self):
-        # Top: histogram of xi
-        self._histogram = HistogramCanvas(self, width=400, height=180)
-        self._histogram.pack(fill=tk.BOTH, expand=True, pady=(0, 2))
+        # Scroll container
+        scroll_frame = tk.Frame(self, bg=styles.BG_CARD)
+        scroll_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Divider
+        self._scroll_canvas = tk.Canvas(
+            scroll_frame, bg=styles.BG_CARD, highlightthickness=0
+        )
+        scrollbar = tk.Scrollbar(
+            scroll_frame, orient=tk.VERTICAL,
+            command=self._scroll_canvas.yview,
+        )
+        self._scroll_canvas.configure(yscrollcommand=scrollbar.set)
+
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self._scroll_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        # Inner frame that holds the two histograms
+        self._inner = tk.Frame(self._scroll_canvas, bg=styles.BG_CARD)
+        self._inner_id = self._scroll_canvas.create_window(
+            (0, 0), window=self._inner, anchor="nw"
+        )
+
+        # Histograms with fixed heights so they never get squished
+        HIST_H = 220
+
+        self._histogram = HistogramCanvas(self._inner, width=400, height=HIST_H)
+        self._histogram.pack(fill=tk.X, pady=(4, 2))
+
         tk.Label(
-            self, text="— Histograma rᵢ (números pseudoaleatorios) —",
+            self._inner,
+            text="— Histograma rᵢ (números pseudoaleatorios) —",
             font=styles.FONT_CAPTION, bg=styles.BG_CARD, fg=styles.BORDER_COLOR,
         ).pack()
 
-        # Bottom: histogram of raw ri values
-        self._series = HistogramCanvas(self, width=400, height=180)
-        self._series.pack(fill=tk.BOTH, expand=True)
+        self._series = HistogramCanvas(self._inner, width=400, height=HIST_H)
+        self._series.pack(fill=tk.X, pady=(2, 4))
+
+        # Update scrollregion when inner frame changes size
+        self._inner.bind("<Configure>", self._on_inner_configure)
+        # Stretch inner frame to match canvas width
+        self._scroll_canvas.bind("<Configure>", self._on_canvas_configure)
+        # Mouse-wheel scroll
+        self._scroll_canvas.bind("<Enter>", self._bind_mousewheel)
+        self._scroll_canvas.bind("<Leave>", self._unbind_mousewheel)
+
+    def _on_inner_configure(self, _event=None):
+        self._scroll_canvas.configure(
+            scrollregion=self._scroll_canvas.bbox("all")
+        )
+
+    def _on_canvas_configure(self, event):
+        self._scroll_canvas.itemconfig(self._inner_id, width=event.width)
+
+    def _bind_mousewheel(self, _event=None):
+        self._scroll_canvas.bind_all("<MouseWheel>", self._on_mousewheel)
+
+    def _unbind_mousewheel(self, _event=None):
+        self._scroll_canvas.unbind_all("<MouseWheel>")
+
+    def _on_mousewheel(self, event):
+        self._scroll_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
 
     # ── Logic ────────────────────────────────────────────────────────────────
 
@@ -243,9 +344,12 @@ class DistributionPanel(tk.Frame):
 
         self._histogram.plot(
             xi,
-            title=f"Histograma — {self._current_dist['name']}",
+            title=f"Distribución {self._current_dist['name']} — frecuencia de xᵢ",
         )
-        self._series.plot(self._ri, title="Histograma — rᵢ (números pseudoaleatorios)")
+        self._series.plot_bars(
+            self._ri,
+            title="rᵢ por iteración (números pseudoaleatorios)",
+        )
 
     def update_data(self, numbers):
         self._ri = list(numbers)
