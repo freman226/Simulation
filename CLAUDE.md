@@ -12,7 +12,15 @@ Zero external dependencies — only Python's standard library and Tkinter are re
 
 ## Architecture
 
-**SimulaRand** is a Tkinter desktop app for generating and statistically analyzing pseudorandom number sequences.
+This repo is a **suite of simulation projects**. On launch, `AppShell` shows a home menu (`HomeView`) with one card per project; clicking an enabled card swaps the active view inside a shared `content_frame`, and each project view has a "← Volver al menú" button to return home. Projects are declared in the registry inside `gui/shell.py` (`id`, `name`, `description`, `factory(parent, on_back)`, `enabled`); disabled ones render as "Próximamente" cards.
+
+The first project, **SimulaRand**, is a Tkinter view for generating and statistically analyzing pseudorandom number sequences. The "Juego de la Vida" (Conway) project and two more are planned and currently disabled in the registry.
+
+### Shell / Navigation Layer
+
+- **`gui/shell.py` — `AppShell`**: Owns the window (`root`), title, geometry, and applies the ttk theme once. Holds the project registry and swaps views via `show_home()` / `show_project(id)`, destroying the previous view's widgets first.
+- **`gui/home.py` — `HomeView`**: 2-column grid of project cards built from the registry, using `styles.py` colors/fonts. Enabled cards are clickable (hover highlight) and call `on_select(id)`.
+- A project view is any object whose constructor takes `(parent, on_back)` and packs itself into `parent`. `RandomGenApp` follows this contract: it builds inside its own `self.container` frame and renders the back button when `on_back` is provided.
 
 ### Plugin System
 
@@ -30,7 +38,7 @@ The GUI reads `ALGORITHMS` at startup and automatically renders the sidebar butt
 
 ### GUI Layer (`gui/`)
 
-- **`app.py` — `RandomGenApp`**: Top-level orchestrator. Owns the layout and wires everything together. On algorithm switch it rebuilds `DynamicForm` and reconfigures `TreeviewTable`. On generate it calls `algo.generate()`, feeds rows to the table and `numbers` to `TabbedRightPanel`.
+- **`app.py` — `RandomGenApp`**: Orchestrator for the pseudorandom project view. Built by `AppShell` with `(parent, on_back)`; owns the layout and wires everything together. On algorithm switch it rebuilds `DynamicForm` and reconfigures `TreeviewTable`. On generate it calls `algo.generate()`, feeds rows to the table and `numbers` to `TabbedRightPanel`.
 - **`components.py`**: Self-contained widgets — `Sidebar`, `DynamicForm` (auto-generated from `inputs`), `TreeviewTable` (dynamic columns), `CanvasPlotter` (native tk.Canvas, no matplotlib), `TabbedRightPanel` (switches between plot and stats).
 - **`tests_panel.py` — `TestsPanel`**: Renders statistical test results as 2×2 card grid + frequency table. Calls pure functions from `algorithms/stats_tests.py`.
 - **`styles.py`**: Single source of truth for the "Deep Slate & Teal" dark theme. All colors, fonts, and the ttk style configuration live here.

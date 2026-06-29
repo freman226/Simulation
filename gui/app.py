@@ -5,43 +5,62 @@ import gui.styles as styles
 from algorithms import ALGORITHMS
 
 class RandomGenApp:
-    def __init__(self, root):
-        self.root = root
-        self.root.title("SimulaRand - Laboratorio de Números Pseudoaleatorios")
-        self.root.geometry("1100x680")
-        self.root.configure(bg=styles.BG_MAIN)
-        self.root.minsize(980, 580)
-        
-        # Aplicar el tema global ttk
-        styles.apply_theme(self.root)
-        
+    def __init__(self, parent, on_back=None):
+        self.parent = parent
+        self.on_back = on_back
+
+        # Contenedor propio de esta vista, para poder destruirla al volver al menú
+        self.container = tk.Frame(parent, bg=styles.BG_MAIN)
+        self.container.pack(fill=tk.BOTH, expand=True)
+
         # Variable para almacenar el algoritmo seleccionado
         self.current_algo_cls = None
         self.current_form = None
-        
+
         self.setup_layout()
-        
+
         # Seleccionar por defecto el primer algoritmo
         if ALGORITHMS:
             self.sidebar.select_algorithm(ALGORITHMS[0])
 
     def setup_layout(self):
         # 1. Barra Lateral (Izquierda)
-        self.sidebar = Sidebar(self.root, ALGORITHMS, self.on_algorithm_changed)
+        self.sidebar = Sidebar(self.container, ALGORITHMS, self.on_algorithm_changed)
         self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
-        
+
         # Separador vertical
-        sep = tk.Frame(self.root, width=1, bg=styles.BORDER_COLOR)
+        sep = tk.Frame(self.container, width=1, bg=styles.BORDER_COLOR)
         sep.pack(side=tk.LEFT, fill=tk.Y)
-        
+
         # 2. Contenedor Principal (Derecha)
-        self.main_content = tk.Frame(self.root, bg=styles.BG_MAIN, padx=20, pady=15)
+        self.main_content = tk.Frame(self.container, bg=styles.BG_MAIN, padx=20, pady=15)
         self.main_content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
         # 2.1 Cabecera (Nombre y Descripción)
         self.header_frame = tk.Frame(self.main_content, bg=styles.BG_MAIN)
         self.header_frame.pack(fill=tk.X, pady=(0, 15))
-        
+
+        # Botón Volver al menú principal
+        if self.on_back is not None:
+            self.btn_back = tk.Button(
+                self.header_frame,
+                text="← Volver al menú",
+                font=styles.FONT_BUTTON,
+                bg=styles.BG_CARD,
+                fg=styles.FG_TEXT,
+                activebackground=styles.ACCENT_NAV,
+                activeforeground=styles.FG_TITLE,
+                bd=0,
+                relief="flat",
+                padx=12,
+                pady=6,
+                cursor="hand2",
+                command=self.on_back,
+            )
+            self.btn_back.pack(anchor="w", pady=(0, 10))
+            self.btn_back.bind("<Enter>", lambda e: self.btn_back.configure(bg=styles.ACCENT_NAV, fg=styles.FG_TITLE))
+            self.btn_back.bind("<Leave>", lambda e: self.btn_back.configure(bg=styles.BG_CARD, fg=styles.FG_TEXT))
+
         self.lbl_algo_title = tk.Label(
             self.header_frame,
             text="Selecciona un algoritmo",
