@@ -238,7 +238,7 @@ class DistributionPanel(tk.Frame):
 
         tk.Label(
             self._inner,
-            text="— Histograma rᵢ (números pseudoaleatorios) —",
+            text="— Entrada: números pseudoaleatorios rᵢ —",
             font=styles.FONT_CAPTION, bg=styles.BG_CARD, fg=styles.BORDER_COLOR,
         ).pack()
 
@@ -330,6 +330,8 @@ class DistributionPanel(tk.Frame):
                 return None
         if self._current_dist["id"] == "erlang":
             params["k"] = max(1, int(params["k"]))
+        if self._current_dist["id"] == "gamma":
+            params["alpha"] = max(1, int(params["alpha"]))
         return params
 
     def _on_apply(self):
@@ -343,9 +345,9 @@ class DistributionPanel(tk.Frame):
         if not xi:
             return
 
-        self._histogram.plot_bars(
+        self._histogram.plot(
             xi,
-            title=f"{self._current_dist['name']} — xᵢ por iteración",
+            title=f"{self._current_dist['name']} — Histograma de xᵢ",
         )
         self._series.plot_bars(
             self._ri,
