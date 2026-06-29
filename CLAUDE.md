@@ -5,16 +5,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Running the App
 
 ```bash
+pip install -r requirements.txt
 python main.py
 ```
 
-Zero external dependencies — only Python's standard library and Tkinter are required. No build step, no `pip install`.
+Dependencies are declared in `requirements.txt` (`numpy` for the Game of Life and COVID projects, `matplotlib` for the COVID project's embedded plots). Third-party libraries are allowed — add what a project needs and list it in `requirements.txt`. The pseudorandom project (SimulaRand) still relies only on the standard library and Tkinter.
 
 ## Architecture
 
 This repo is a **suite of simulation projects**. On launch, `AppShell` shows a home menu (`HomeView`) with one card per project; clicking an enabled card swaps the active view inside a shared `content_frame`, and each project view has a "← Volver al menú" button to return home. Projects are declared in the registry inside `gui/shell.py` (`id`, `name`, `description`, `factory(parent, on_back)`, `enabled`); disabled ones render as "Próximamente" cards.
 
-The first project, **SimulaRand**, is a Tkinter view for generating and statistically analyzing pseudorandom number sequences. The "Juego de la Vida" (Conway) project and two more are planned and currently disabled in the registry.
+Three projects are enabled: **SimulaRand** (`gui/app.py`), a Tkinter view for generating and statistically analyzing pseudorandom number sequences; **Juego de la Vida** (`gui/game_of_life.py`), Conway's cellular automaton on a toroidal grid rendered with a native `tk.Canvas` and stepped with numpy; and **Simulación de COVID** (`gui/covid_sim.py`), a multi-state cellular automaton modeling epidemic spread, rendered with matplotlib embedded in Tkinter. One more project is planned and currently disabled in the registry.
+
+### COVID Simulation (`gui/covid_sim.py` + `simulations/covid_model.py`)
+
+Follows the same view contract as the other projects. The model/view split mirrors the rest of the repo:
+
+- **`simulations/covid_model.py` — `CovidModel`**: Pure numpy logic, no GUI. Cell states `EMPTY/HEALTHY/INFECTED/RECOVERED/DEAD` (ints 0–4) on a toroidal grid, plus parallel `days_infected` and `quarantine_left` matrices. `step()` applies transition rules (Moore neighborhood via `np.roll`, vectorized): healthy→infected with prob `1-(1-p)^infected_neighbors`, infected→dead by `p_death`, infected→recovered after `recovery_time` days, recovered stays immune. Extra feature **quarantine**: newly infected cells may stop being contagious for `quarantine_time` days. `series()` returns per-day counts for the time-evolution chart.
+- **`gui/covid_sim.py` — `CovidSimApp`**: Left sidebar with a parameter form (`PARAM_SPECS`), controls (Iniciar/Paso/Reiniciar/velocidad) and live counters; right side has two embedded matplotlib figures (`FigureCanvasTkAgg`) — the grid (`imshow` with a `ListedColormap`) and the SIR-like evolution curve. Animation runs via `container.after()`, like the Game of Life.
 
 ### Shell / Navigation Layer
 

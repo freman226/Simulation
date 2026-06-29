@@ -131,3 +131,108 @@ Calculadora/
     ├── styles.py                    # Tema "Deep Slate"
     └── tests_panel.py               # Panel de pruebas estadísticas
 ```
+
+---
+
+# Proyecto 4 — Simulación de COVID (Autómata Celular)
+
+> Esta aplicación funciona como una **suite**: al iniciar se muestra un menú con
+> una tarjeta por proyecto. Selecciona **Simulación de COVID** para abrir este
+> proyecto y usa **← Volver al menú** para regresar.
+
+Modela la propagación de una enfermedad sobre una cuadrícula donde **cada celda
+es una persona**. En cada paso de tiempo (día) las celdas cambian de estado
+según reglas simples aplicadas localmente, haciendo emerger la dinámica de una
+epidemia.
+
+![Simulación de COVID](docs/covid_sim.png)
+
+## Estados de cada celda
+
+| Estado | Color | Significado |
+|--------|-------|-------------|
+| Vacío | gris oscuro | No hay persona en la celda |
+| Sano | teal | Persona susceptible de contagiarse |
+| Infectado | rojo | Persona contagiada (contagia a sus vecinos) |
+| En cuarentena | morado | Persona infectada y aislada (no contagia) |
+| Recuperado | azul | Persona inmune |
+| Fallecido | gris | Persona que murió por la enfermedad |
+
+## Reglas de transición
+
+Se usa la **vecindad de Moore** (8 vecinos) sobre una cuadrícula **toroidal**
+(los bordes se enlazan). En cada día:
+
+1. **Sano → Infectado**: una persona sana se contagia con probabilidad
+   `1 − (1 − p_contagio) ^ (nº de vecinos infectados)`. A más vecinos
+   infectados, mayor probabilidad de contagio.
+2. **Infectado → Fallecido**: cada día una persona infectada puede morir con
+   probabilidad `p_fallecimiento`.
+3. **Infectado → Recuperado**: si no muere, tras `tiempo_de_recuperación` días
+   pasa a recuperada.
+4. **Recuperado**: permanece inmune (no vuelve a contagiarse).
+
+**Extra — Cuarentena:** al infectarse, una persona entra en cuarentena con
+probabilidad `prob_cuarentena` durante `duración_cuarentena` días. Mientras está
+en cuarentena **no contagia** a sus vecinos, modelando el aislamiento del caso
+detectado. Subir esta probabilidad reduce notablemente el pico de contagios.
+
+## Parámetros configurables
+
+Tamaño de la cuadrícula (N×N), densidad de población, número inicial de
+infectados, probabilidad de contagio, tiempo de recuperación, probabilidad de
+fallecimiento, probabilidad y duración de la cuarentena, y número de días a
+simular.
+
+## Selección de infectados con el mouse
+
+Antes de iniciar la simulación (día 0) puedes elegir manualmente el foco inicial
+haciendo clic sobre la cuadrícula:
+
+- **Clic izquierdo** marca una celda como infectada.
+- **Clic derecho** la devuelve a sana.
+
+Una vez iniciada la simulación la edición se bloquea; usa **🔄 Reiniciar** para
+volver a marcar.
+
+## Resultados
+
+- Contadores en vivo de personas sanas, infectadas, **en cuarentena**,
+  recuperadas y fallecidas, más el día actual.
+- **Curva de evolución temporal** con la cantidad de personas en cada estado a
+  lo largo de los días.
+
+## Controles
+
+- **▶ Iniciar / ⏸ Pausar** — corre o detiene la animación.
+- **⏭ Paso** — avanza un solo día.
+- **🔄 Reiniciar** — vuelve a sembrar la población con los parámetros actuales.
+- **Velocidad** — ajusta los días por segundo de la animación.
+
+## Instalación y ejecución
+
+Requiere **Python 3.10+**. La simulación de COVID añade dos dependencias
+(`numpy` y `matplotlib`), declaradas en `requirements.txt`:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate         # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+python main.py
+```
+
+## Librerías utilizadas
+
+- **numpy** — cuadrícula y aplicación vectorizada de las reglas de transición.
+- **matplotlib** — render de la cuadrícula (`imshow`) y de la curva de evolución,
+  embebido en Tkinter con `FigureCanvasTkAgg`.
+- **tkinter** — interfaz gráfica (biblioteca estándar de Python).
+
+## Archivos del proyecto 4
+
+```
+simulations/
+  covid_model.py     # Lógica pura del autómata celular (numpy), sin GUI
+gui/
+  covid_sim.py       # Vista: parámetros, controles y gráficas matplotlib
+```

@@ -2,6 +2,8 @@ import tkinter as tk
 import gui.styles as styles
 from .home import HomeView
 from .app import RandomGenApp
+from .game_of_life import GameOfLifeApp
+from .covid_sim import CovidSimApp
 
 
 class AppShell:
@@ -35,16 +37,19 @@ class AppShell:
             {
                 "id": "game_of_life",
                 "name": "Juego de la Vida",
-                "description": "Autómata celular de Conway. Próximamente.",
-                "factory": None,
-                "enabled": False,
+                "description": "Autómata celular de Conway: dibuja patrones y "
+                               "obsérvalos evolucionar generación a generación.",
+                "factory": lambda parent, on_back: GameOfLifeApp(parent, on_back),
+                "enabled": True,
             },
             {
-                "id": "project_3",
-                "name": "Proyecto 3",
-                "description": "Por definir. Próximamente.",
-                "factory": None,
-                "enabled": False,
+                "id": "covid_sim",
+                "name": "Simulación de COVID",
+                "description": "Autómata celular que modela la propagación de una "
+                               "epidemia: ajusta parámetros y observa la evolución "
+                               "del contagio en la población.",
+                "factory": lambda parent, on_back: CovidSimApp(parent, on_back),
+                "enabled": True,
             },
             {
                 "id": "project_4",
