@@ -4,6 +4,7 @@ from .home import HomeView
 from .app import RandomGenApp
 from .game_of_life import GameOfLifeApp
 from .covid_sim import CovidSimApp
+from .roulette_sim import RouletteSimApp
 
 
 class AppShell:
@@ -52,11 +53,13 @@ class AppShell:
                 "enabled": True,
             },
             {
-                "id": "project_4",
-                "name": "Proyecto 4",
-                "description": "Por definir. Próximamente.",
-                "factory": None,
-                "enabled": False,
+                "id": "roulette",
+                "name": "Ruleta de Casino",
+                "description": "Juega una ronda manual o simula miles de giros con "
+                               "estrategias de apuesta (Martingala, D'Alembert, "
+                               "Fibonacci) y observa la ventaja de la casa.",
+                "factory": lambda parent, on_back: RouletteSimApp(parent, on_back),
+                "enabled": True,
             },
         ]
 

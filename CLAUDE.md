@@ -15,7 +15,7 @@ Dependencies are declared in `requirements.txt` (`numpy` for the Game of Life an
 
 This repo is a **suite of simulation projects**. On launch, `AppShell` shows a home menu (`HomeView`) with one card per project; clicking an enabled card swaps the active view inside a shared `content_frame`, and each project view has a "← Volver al menú" button to return home. Projects are declared in the registry inside `gui/shell.py` (`id`, `name`, `description`, `factory(parent, on_back)`, `enabled`); disabled ones render as "Próximamente" cards.
 
-Three projects are enabled: **SimulaRand** (`gui/app.py`), a Tkinter view for generating and statistically analyzing pseudorandom number sequences; **Juego de la Vida** (`gui/game_of_life.py`), Conway's cellular automaton on a toroidal grid rendered with a native `tk.Canvas` and stepped with numpy; and **Simulación de COVID** (`gui/covid_sim.py`), a multi-state cellular automaton modeling epidemic spread, rendered with matplotlib embedded in Tkinter. One more project is planned and currently disabled in the registry.
+Four projects are enabled: **SimulaRand** (`gui/app.py`), a Tkinter view for generating and statistically analyzing pseudorandom number sequences; **Juego de la Vida** (`gui/game_of_life.py`), Conway's cellular automaton on a toroidal grid rendered with a native `tk.Canvas` and stepped with numpy; **Simulación de COVID** (`gui/covid_sim.py`), a multi-state cellular automaton modeling epidemic spread, rendered with matplotlib embedded in Tkinter; and **Ruleta de Casino** (`gui/roulette_sim.py`), a roulette simulator with a manual play mode and a mass-simulation mode over automatic betting strategies. The registry has no disabled projects left.
 
 ### COVID Simulation (`gui/covid_sim.py` + `simulations/covid_model.py`)
 
@@ -23,6 +23,13 @@ Follows the same view contract as the other projects. The model/view split mirro
 
 - **`simulations/covid_model.py` — `CovidModel`**: Pure numpy logic, no GUI. Cell states `EMPTY/HEALTHY/INFECTED/RECOVERED/DEAD` (ints 0–4) on a toroidal grid, plus parallel `days_infected` and `quarantine_left` matrices. `step()` applies transition rules (Moore neighborhood via `np.roll`, vectorized): healthy→infected with prob `1-(1-p)^infected_neighbors`, infected→dead by `p_death`, infected→recovered after `recovery_time` days, recovered stays immune. Extra feature **quarantine**: newly infected cells may stop being contagious for `quarantine_time` days. `series()` returns per-day counts for the time-evolution chart.
 - **`gui/covid_sim.py` — `CovidSimApp`**: Left sidebar with a parameter form (`PARAM_SPECS`), controls (Iniciar/Paso/Reiniciar/velocidad) and live counters; right side has two embedded matplotlib figures (`FigureCanvasTkAgg`) — the grid (`imshow` with a `ListedColormap`) and the SIR-like evolution curve. Animation runs via `container.after()`, like the Game of Life.
+
+### Roulette Simulation (`gui/roulette_sim.py` + `simulations/roulette_model.py`)
+
+Same view contract `(parent, on_back)` and model/view split as COVID.
+
+- **`simulations/roulette_model.py` — `RouletteModel`**: Pure logic (numpy + stdlib). Two wheels, `EUROPEAN` (37 pockets, house edge 2.70%) and `AMERICAN` (38 pockets incl. `00`, represented internally as int `DOUBLE_ZERO=37`, house edge 5.26%), each with the real physical pocket order and red/black/green colors. `BET_SPECS` is the bet catalog with real payouts (pleno 35:1, dozens/columns 2:1, even-money bets 1:1); a `Bet` resolves `wins(number)`/`profit(...)`. Betting **strategies** (`FlatStrategy`, `MartingaleStrategy`, `DAlembertStrategy`, `FibonacciStrategy` in `STRATEGIES`) drive the auto-sim and only apply to `EVEN_MONEY_BETS`. `spin()` draws a pocket; `play_round(bet, amount)` is one manual round; `simulate(...)` runs a mass simulation that stops on bankruptcy.
+- **`gui/roulette_sim.py` — `RouletteSimApp`**: Mode toggle (radio) between **Manual** (pick bet + amount, spin once) and **Simulación** (strategy runs N spins via `container.after()` with Paso/velocidad). Sidebar shows mode-specific param frames packed `before=self.ctrl_frame`. Right side: a matplotlib wheel drawing (`Wedge` pockets, winner highlighted) and a chart that shows the capital-evolution curve in sim mode or a per-number frequency histogram in manual mode.
 
 ### Shell / Navigation Layer
 
